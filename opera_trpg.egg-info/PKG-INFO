@@ -1,0 +1,102 @@
+Metadata-Version: 2.4
+Name: opera-trpg
+Version: 0.1.0
+Summary: Local-first multi-agent TRPG framework with FastAPI, React, and LangGraph-ready orchestration.
+Requires-Python: <3.13,>=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi<1.0.0,>=0.132.0
+Requires-Dist: uvicorn<1.0.0,>=0.41.0
+Requires-Dist: sqlalchemy<3.0.0,>=2.0.46
+Requires-Dist: pydantic<3.0.0,>=2.12.0
+Requires-Dist: httpx<1.0.0,>=0.28.0
+Requires-Dist: pyyaml<7.0.0,>=6.0.0
+Requires-Dist: langgraph<1.0.0,>=0.3.0
+Provides-Extra: dev
+Requires-Dist: pytest<9.0.0,>=8.0.0; extra == "dev"
+
+# Opera TRPG
+
+Local-first multi-agent TRPG framework with a FastAPI backend, React/Vite control console, deterministic rules, layered memory isolation, and LangGraph-ready orchestration.
+
+## What is included
+- FastAPI backend for campaigns, actions, director controls, filtered views, import/export, and SSE event streaming.
+- SQLite persistence with separate tables for campaigns, rulebooks, world entries, story state snapshots, events, actor profiles, layered memories, embeddings, director notes, GM briefs, and deterministic turn resolutions.
+- Four-layer memory model:
+  - Layer 1: world knowledge
+  - Layer 2: story state
+  - Layer 3: per-agent memory with structured facts, rolling summaries, and local vector retrieval
+  - Layer 4: director-only intent and hidden guidance
+- Deterministic rules engine with replayable seeds and director override auditing.
+- React/Vite web console with five panels: campaign overview, world/rules/NPC editor, execution viewer, memory/state viewer, and director console.
+
+## Repo layout
+- `backend/app`: API, persistence, orchestration, and domain logic
+- `backend/tests`: unit and integration tests
+- `frontend`: Vite/React control console
+
+## Backend
+Run the API from the repo root:
+
+```bash
+uvicorn backend.app.main:app --reload
+```
+
+Important environment variables:
+
+```bash
+OPERA_DATABASE_URL=sqlite+pysqlite:///./opera_trpg.db
+OPENROUTER_API_KEY=...
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_SITE_URL=http://localhost:5173
+OPENROUTER_SITE_NAME=Opera TRPG
+```
+
+If `OPENROUTER_API_KEY` is missing, the orchestration falls back to deterministic local narration templates so the stack still works offline.
+
+## Frontend
+Install and run from `frontend`:
+
+```bash
+npm install
+npm run dev
+```
+
+Optional environment variable:
+
+```bash
+VITE_API_BASE=http://localhost:8000/api
+```
+
+## API surface
+- `POST /api/campaigns`
+- `GET /api/campaigns`
+- `GET /api/campaigns/{id}`
+- `POST /api/campaigns/{id}/run/step`
+- `POST /api/campaigns/{id}/actions/player`
+- `POST /api/campaigns/{id}/actions/director`
+- `POST /api/campaigns/{id}/director/gm-brief`
+- `POST /api/campaigns/{id}/director/inject-event`
+- `GET /api/campaigns/{id}/views/gm`
+- `GET /api/campaigns/{id}/views/director`
+- `GET /api/campaigns/{id}/views/agent/{agent_id}`
+- `GET /api/campaigns/{id}/timeline`
+- `POST /api/campaigns/{id}/import`
+- `GET /api/campaigns/{id}/export`
+- `GET /api/campaigns/{id}/stream`
+
+## Testing
+The test suite uses the standard library `unittest` runner:
+
+```bash
+python -B -m unittest discover -s backend/tests -v
+```
+
+The tests cover:
+- visibility boundaries for agent views
+- deterministic rules replay
+- summarizer outputs
+- an API-level create/action/step/export/import flow
+
+## Notes
+- LangGraph is an optional runtime dependency in this workspace right now. The orchestrator advertises itself as `langgraph` when the package is installed and otherwise runs on a compatible sequential fallback.
+- Export supports JSON, YAML, and Markdown. Import currently expects a structured JSON or YAML payload.
